@@ -1,0 +1,10 @@
+{
+  "components": [
+    "TestComponent.jsx"
+  ],
+  "tests": [
+    "JulesIntrospector.test.jsx",
+    "Minimal.test.jsx",
+    "TestComponent.test.jsx"
+  ]
+}
