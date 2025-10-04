@@ -1,0 +1,8 @@
+{
+  "name": "introspection-tool-e2e-tests",
+  "private": true,
+  "version": "0.0.0",
+  "devDependencies": {
+    "playwright": "^1.44.1"
+  }
+}

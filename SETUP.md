@@ -4,7 +4,9 @@
 
 This project consists of a collection of standalone React components designed to run in a specific, sandboxed "Canvas" environment. They are not part of a traditional Node.js/npm project. Instead of a build step, all dependencies, including React itself, are expected to be loaded at runtime, typically from a Content Delivery Network (CDN).
 
-The components are highly specialized tools for environment introspection, security testing, and advanced agent-based interactions.
+The main application is the `DeveloperDashboard.jsx`, which serves as a control panel for developing and managing other components. It includes a "Component Manager" for creating new components from boilerplate and a "Test Generator" for scaffolding test files.
+
+The `JulesIntrospector.jsx` component is a comprehensive introspection tool that combines the functionality of several previous components.
 
 ## Core Requirements
 
@@ -24,11 +26,9 @@ The components rely on several external libraries being available in the global 
 
 **Component-Specific Dependencies:**
 
-- **`GeminiAppJavascriptIntrospector.jsx`**:
+- **`JulesIntrospector.jsx`**:
   - `acorn`: `https://unpkg.com/acorn/dist/acorn.js`
   - `estraverse`: `https://unpkg.com/estraverse/estraverse.js`
-
-- **`GeminiCDNCanary.txt` / `GeminiAppProbeReactApp.txt`**: These components dynamically load various other libraries (e.g., Firebase, JSON5, Peggy.js) as part of their testing function. The host environment must allow script injection and cross-origin requests (or use a proxy like `api.allorigins.win`).
 
 ### 3. Configuration (Global Variables)
 
@@ -37,15 +37,15 @@ Several components expect global JavaScript variables to be defined in the `wind
 - **`__firebase_config`**: (String or Object) A Firebase configuration object.
 - **`__app_id`**: (String) A unique identifier for the application instance.
 - **`__initial_auth_token`**: (String) A JWT token for initial Firebase authentication.
-- **`GEMINI_API_KEY`**: (String) An API key for the Google Gemini API. This is found as a placeholder in `GeminiAppCanvasAgent.txt` and `GeminiAppProbeReactApp.txt`.
+- **`GEMINI_API_KEY`**: (String) An API key for the Google Gemini API.
 
-### 4. Running a Component (Example)
+### 4. Running the Application
 
-To run a component, you must:
+The application is run by opening the `index.html` file in a web browser. A local web server is required to serve the files.
 
-1.  Rename the component file from `.txt` or `.jsx` to a consistent `.jsx` extension.
-2.  In the host HTML file, add a `<script type="text/babel">` tag that:
-    -   Imports the component.
-    -   Uses `ReactDOM.createRoot()` and `root.render()` to mount the component into the designated root element.
+The `DeveloperDashboard.jsx` component is loaded by default. It dynamically populates its UI by fetching a `manifest.json` file, which lists all available `.jsx` components in the `src/` directory.
 
-This setup provides the necessary framework to run and test each of the provided standalone tools.
+To update the manifest, run the following command:
+`node tools/create_manifest.js`
+
+This setup provides the necessary framework to run and test the provided standalone tools.

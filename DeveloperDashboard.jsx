@@ -1,9 +1,21 @@
 function DeveloperDashboard() {
-  const { useState, useCallback } = React;
+  const { useState, useCallback, useEffect } = React;
   const [activeTab, setActiveTab] = useState('component_manager');
   const [newComponentName, setNewComponentName] = useState('');
   const [generatedCode, setGeneratedCode] = useState('');
   const [scriptTag, setScriptTag] = useState('');
+  const [manifest, setManifest] = useState({ components: [], tests: [] });
+  const [selectedComponent, setSelectedComponent] = useState('');
+  const [generatedTestCode, setGeneratedTestCode] = useState('');
+
+  useEffect(() => {
+    // In a real application, we would fetch a manifest.json file here.
+    // For now, we will use a hardcoded list of components.
+    setManifest({
+      components: ['JulesIntrospector.jsx', 'TestComponent.jsx'],
+      tests: ['JulesIntrospector.test.jsx']
+    });
+  }, []);
 
   const componentTemplate = (name) => `
 function ${name}() {
@@ -17,11 +29,45 @@ function ${name}() {
 }
 
 // --- Self-Rendering Logic ---
-// Ensure this component is loaded in index.html to be rendered.
 const container = document.getElementById('root');
 if (container) {
   const root = ReactDOM.createRoot(container);
   root.render(React.createElement(${name}));
+}
+`;
+
+  const testTemplate = (name) => `
+function ${name}Test() {
+  const { useEffect } = React;
+
+  useEffect(() => {
+    let success = false;
+    let message = '${name} did not render correctly';
+
+    try {
+      const component = document.querySelector('h1');
+      if (component && component.textContent === "${name} Component") {
+        success = true;
+        message = '${name} rendered correctly';
+      }
+    } catch (e) {
+      message = \`An error occurred during the test: \${e.message}\`;
+    }
+
+    window.parent.postMessage({
+      type: 'test-complete',
+      detail: { success, message }
+    }, '*');
+  }, []);
+
+  return React.createElement(${name});
+}
+
+// --- Self-Rendering Logic ---
+const container = document.getElementById('root');
+if (container) {
+  const root = ReactDOM.createRoot(container);
+  root.render(React.createElement(${name}Test));
 }
 `;
 
@@ -36,11 +82,26 @@ if (container) {
     setScriptTag(`<script type="text/babel" src="src/${componentName}.jsx"></script>`);
   }, [newComponentName]);
 
+  const handleGenerateTestCode = useCallback(() => {
+    if (!selectedComponent) {
+      alert('Please select a component to test.');
+      return;
+    }
+    const componentName = selectedComponent.replace('.jsx', '');
+    const boilerplate = testTemplate(componentName);
+    setGeneratedTestCode(boilerplate);
+  }, [selectedComponent]);
+
+  const componentsWithoutTests = manifest.components.filter(
+    c => !manifest.tests.includes(c.replace('.jsx', '.test.jsx'))
+  );
+
   return (
     <div className="min-h-screen bg-gray-900 text-white font-sans p-8">
       <h1 className="text-4xl md:text-5xl font-extrabold text-center mb-8">Developer Dashboard</h1>
       <div className="flex justify-center border-b border-gray-700 mb-6">
         <button onClick={() => setActiveTab('component_manager')} className={`py-3 px-6 text-lg font-medium ${activeTab === 'component_manager' ? 'border-b-4 border-blue-500 text-blue-400' : 'text-gray-500 hover:text-gray-300'}`}>Component Manager</button>
+        <button onClick={() => setActiveTab('test_generator')} className={`py-3 px-6 text-lg font-medium ${activeTab === 'test_generator' ? 'border-b-4 border-blue-500 text-blue-400' : 'text-gray-500 hover:text-gray-300'}`}>Test Generator</button>
       </div>
       <div className="w-full max-w-6xl mx-auto">
         {activeTab === 'component_manager' && (
@@ -73,6 +134,36 @@ if (container) {
                     readOnly
                     value={scriptTag}
                     className="w-full p-4 font-mono text-sm bg-gray-700 text-white rounded-md border border-gray-600"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {activeTab === 'test_generator' && (
+          <div>
+            <h2 className="text-3xl font-bold mb-4">Test Generator</h2>
+            <div className="bg-gray-800 p-6 rounded-lg">
+              <h3 className="text-2xl font-semibold mb-4">Generate Test for Component</h3>
+               <div className="flex items-center space-x-4 mb-4">
+                <select
+                  value={selectedComponent}
+                  onChange={(e) => setSelectedComponent(e.target.value)}
+                  className="bg-gray-700 text-white rounded-md px-4 py-2 w-full max-w-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Select a component...</option>
+                  {componentsWithoutTests.map(file => <option key={file} value={file}>{file}</option>)}
+                </select>
+                <button onClick={handleGenerateTestCode} className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-md">Generate Test Code</button>
+              </div>
+              {generatedTestCode && (
+                <div className="mt-6">
+                  <h4 className="text-xl font-semibold mb-2">Generated Test Code</h4>
+                  <p className="text-sm text-gray-400 mb-2">Copy this code and save it in a new file under `src/&lt;ComponentName&gt;.test.jsx`</p>
+                  <textarea
+                    readOnly
+                    value={generatedTestCode}
+                    className="w-full h-72 p-4 font-mono text-sm bg-gray-700 text-white rounded-md border border-gray-600"
                   />
                 </div>
               )}
